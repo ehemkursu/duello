@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Klavye Laboratuvarı | Siber Düello</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+</head>
+<body>
+
+    <div class="app-layout" style="grid-template-columns: 300px 1fr 280px;">
+        <aside class="sidebar card">
+            <div id="timer-box" class="timer-display-mini">
+                <div id="timer">00:00</div>
+            </div>
+            
+            <div class="settings-area">
+                <div class="input-container-top">
+                    <input type="text" id="player-name" placeholder="Kullanıcı Adı" class="large-input">
+                    <input type="text" id="room-code" placeholder="Oda No" class="large-input">
+                </div>
+                
+                <div class="setting-item">
+                    <label>Süre Seçimi</label>
+                    <select id="duration">
+                        <option value="60">1 Dakika</option>
+                        <option value="180">3 Dakika</option>
+                        <option value="300">5 Dakika</option>
+                    </select>
+                </div>
+                
+                <div class="setting-item">
+                    <label><input type="checkbox" id="allow-backspace" checked> Silme Aktif</label>
+                    <label><input type="checkbox" id="use-grammar" checked> İmlalı Metin</label>
+                </div>
+</p>
+                <div class="file-upload bordered-upload">
+                    <label class="btn-file">
+                        📁 Metin Yükle
+                        <input type="file" id="text-upload" accept=".txt" hidden>
+                    </label>
+                    <small id="file-status">❌ Metin Seçilmedi</small>
+                </div>
+            </div>
+
+            <div class="main-buttons">
+                <button onclick="createRoom()" class="btn-action btn-blue">🏠 ODA KUR</button>
+                <button onclick="joinRoom()" class="btn-action btn-blue">🔑 ODAYA KATIL</button>
+                <button onclick="startBotMode()" class="btn-action btn-purple">🤖 BİLGİSAYARA KARŞI</button>
+                <button id="start-btn" onclick="startRace()" class="btn-start">🏁 YARIŞI BAŞLAT</button>
+            </div>
+
+            <div class="user-list-bottom">
+                <strong>👤 Bağlılar:</strong>
+                <div id="lobby-players">---</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <section id="game-section" class="card game-card-fixed">
+                <div id="text-display" class="type-area-mini unselectable">Metin bekleniyor...</div>
+                <textarea id="typing-input" disabled placeholder="Yarışma başlayınca buraya yazın..." spellcheck="false" class="full-width-textarea" oncopy="return false" onpaste="return false" oncut="return false" oncontextmenu="return false" ondrop="return false"></textarea>
+            </section>
+
+            <section id="results-screen" class="card result-area hidden">
+                <div class="report-header"><h3>📊 PERFORMANS RAPORU</h3></div>
+                <div class="table-wrapper">
+                    <table id="results-table" class="styled-table">
+                        <thead>
+                            <tr><th>Sıra</th><th>Oyuncu</th><th>Süre</th><th>Doğru</th><th>Yanlış</th></tr>
+                        </thead>
+                        <tbody id="results-body"></tbody>
+                    </table>
+                </div>
+                <button onclick="location.reload()" class="btn-action btn-blue" style="width: 180px; margin-top: 15px;">YENİ YARIŞMA</button>
+            </section>
+        </main>
+
+        <aside class="sidebar card">
+            <h4 style="color: var(--primary); border-bottom: 1px solid rgba(0,210,255,0.2); padding-bottom: 10px; margin-top: 0;">📚 Metin Kütüphanesi</h4>
+            <div id="library-list" style="overflow-y: auto; flex-grow: 1;">
+                <p style="font-size: 0.8rem; opacity: 0.5;">Yükleniyor...</p>
+            </div>
+            <div style="font-size: 0.7rem; color: var(--secondary); margin-top: 10px; line-height: 1.4;">
+                ℹ️ Listeden bir metne tıklayarak yarışma içeriğini anında değiştirebilirsiniz.
+            </div>
+        </aside>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

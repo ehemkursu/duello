@@ -1,0 +1,37 @@
+:root {
+    --bg: #0d1117;
+    --card: rgba(22, 27, 34, 0.95);
+    --primary: #00d2ff;
+    --secondary: #9d50bb;
+    --success: #00ff87;
+    --text: #e6edf3;
+}
+
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; height: 100vh; overflow: hidden; }
+.app-layout { display: grid; grid-template-columns: 300px 1fr; gap: 15px; height: 100vh; padding: 15px; box-sizing: border-box; }
+.sidebar { display: flex; flex-direction: column; height: 100%; }
+.timer-display-mini { text-align: center; border: 1px solid var(--primary); padding: 8px; border-radius: 10px; margin-bottom: 10px; }
+#timer { font-size: 2.2rem; font-weight: 800; color: var(--primary); }
+.large-input { font-size: 1.1rem; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--primary); border-radius: 6px; color: white; margin-bottom: 5px; width: 100%; box-sizing: border-box; }
+.main-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 15px; }
+.game-card-fixed { flex: 0 0 auto; height: 320px; margin-bottom: 15px; display: flex; flex-direction: column; }
+.type-area-mini { background: rgba(0,0,0,0.4); padding: 20px; font-size: 24px; line-height: 1.6; height: 140px; overflow-y: auto; border-radius: 8px; flex-grow: 1; }
+.full-width-textarea { width: 100%; height: 80px; background: rgba(255,255,255,0.05); color: white; border: 2px solid var(--primary); border-radius: 8px; padding: 15px; font-size: 1.5rem; resize: none; box-sizing: border-box; margin-top: 15px; }
+
+.styled-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+.styled-table thead tr { background-color: rgba(0, 210, 255, 0.1); color: var(--primary); text-align: left; }
+.styled-table th, .styled-table td { padding: 12px 15px; }
+.styled-table tbody tr { background: rgba(255, 255, 255, 0.02); }
+.styled-table td:first-child { font-weight: bold; color: var(--primary); border-left: 3px solid var(--primary); }
+
+.card { background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 15px; backdrop-filter: blur(10px); }
+.btn-action { width: 100%; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: transform 0.1s; }
+.btn-action:active { transform: scale(0.96); }
+.btn-blue { background: linear-gradient(45deg, #00d2ff, #3a7bd5); color: #fff; }
+.btn-purple { background: linear-gradient(45deg, #9d50bb, #6e48aa); color: #fff; }
+.btn-start { background: linear-gradient(45deg, #f59e0b, #d97706); color: #000; padding: 14px; border-radius: 6px; font-weight: 800; border: none; cursor: pointer; }
+.bordered-upload { border: 2px dashed rgba(0, 210, 255, 0.4); padding: 10px; border-radius: 8px; text-align: center; }
+.hidden { display: none !important; }
+.current { background: rgba(0, 210, 255, 0.2); border-radius: 4px; padding: 0 4px; }
+.correct { color: var(--success); }
+.wrong { color: #ff0055; text-decoration: underline; }

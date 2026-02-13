@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Öğretmen Paneli | Gelişmiş Kontrol</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <style>
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .admin-layout { display: grid; grid-template-columns: 280px 1fr 300px; gap: 20px; height: 100vh; padding: 20px; box-sizing: border-box; }
+        
+        .room-item { background: rgba(0, 210, 255, 0.05); border: 1px solid rgba(0, 210, 255, 0.1); padding: 10px; margin-bottom: 8px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+        .room-item:hover { background: rgba(0, 210, 255, 0.2); }
+        .room-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; color: #000; font-weight: bold; }
+        
+        .student-track { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 15px; border-left: 5px solid var(--primary); margin-bottom: 10px; }
+        .progress-container { background: #000; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 10px; border: 1px solid rgba(255,255,255,0.1); }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); transition: width 0.4s; width: 0%; }
+        
+        .error-log { font-size: 0.8rem; color: #ffab00; margin-top: 5px; font-style: italic; }
+        .lib-admin-item { display: flex; justify-content: space-between; background: rgba(255,255,255,0.03); padding: 8px; margin-bottom: 5px; border-radius: 4px; font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.05); }
+        .archive-item { background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.05); }
+        .hidden { display: none !important; }
+        .btn-danger { background: #ff4757; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="card" style="text-align: center; width: 350px; padding: 30px;">
+            <h2 style="color: var(--primary); margin-bottom: 20px;">🛡️ Yetkili Girişi</h2>
+            <input type="password" id="admin-pass" placeholder="Öğretmen Şifresi" class="large-input" style="text-align: center; margin-bottom: 15px;">
+            <button onclick="checkPassword()" class="btn-action btn-blue">SİSTEME GİRİŞ YAP</button>
+        </div>
+    </div>
+
+    <div id="admin-panel" class="admin-layout hidden">
+        
+        <aside class="card" style="display: flex; flex-direction: column;">
+            <h4 style="margin: 0; color: var(--primary); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;">📋 Oda Listesi</h4>
+            <div id="all-rooms-list" style="overflow-y: auto; flex-grow: 1; margin-top: 10px;"></div>
+            <button onclick="refreshRooms()" class="btn-action btn-purple" style="margin-top: 10px; font-size: 0.8rem;">LİSTEYİ YENİLE</button>
+        </aside>
+
+        <main style="display: flex; flex-direction: column; gap: 20px; overflow-y: auto;">
+            <section class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 id="view-title" style="margin: 0;">📡 Canlı İzleme</h3>
+                    <div id="status-indicator" class="room-badge" style="background: #555; color: white;">BEKLENİYOR</div>
+                </div>
+                <div id="monitor-area">
+                    <p style="text-align: center; opacity: 0.5; padding: 20px;">Lütfen soldan bir oda seçin.</p>
+                </div>
+            </section>
+
+            <section class="card">
+                <h3>📂 Yarışma Arşivi</h3>
+                <div id="archive-list" style="max-height: 250px; overflow-y: auto;"></div>
+                <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 10px;">
+                    <button onclick="clearCurrentRoom()" class="btn-danger">Bu Odayı Sil</button>
+                    <button onclick="clearEverything()" class="btn-danger" style="background: #2f3542;">Tüm Veritabanını Sıfırla</button>
+                </div>
+            </section>
+        </main>
+
+        <aside class="card" style="display: flex; flex-direction: column;">
+            <h4 style="color: var(--primary); margin: 0; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1);">📚 Kütüphane Yönetimi</h4>
+            <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
+                <input type="text" id="lib-title" placeholder="Metin Başlığı" class="large-input" style="font-size: 0.8rem;">
+                <textarea id="lib-text" placeholder="Metin İçeriği..." class="full-width-textarea" style="height: 120px; font-size: 0.8rem;"></textarea>
+                <button onclick="addToLibrary()" class="btn-action btn-blue" style="font-size: 0.8rem;">Kütüphaneye Ekle</button>
+            </div>
+            <div id="lib-admin-list" style="margin-top: 20px; overflow-y: auto; flex-grow: 1;">
+                </div>
+        </aside>
+    </div>
+
+    <script>
+        const MASTER_PASSWORD = "2026";
+        const firebaseConfig = {
+            apiKey: "AIzaSyDwZu5gk_qH9uX2tJR37hxiKaPE5trdVP8",
+            authDomain: "duello-e11c2.firebaseapp.com",
+            databaseURL: "https://duello-e11c2-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "duello-e11c2",
+            storageBucket: "duello-e11c2.firebasestorage.app",
+            messagingSenderId: "53740620285",
+            appId: "1:53740620285:web:c2c61cc83edd1b7378b194"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let activeRef = null;
+        let totalWordsInRoom = 0;
+
+        function checkPassword() {
+            if (document.getElementById('admin-pass').value === MASTER_PASSWORD) {
+                document.getElementById('login-overlay').classList.add('hidden');
+                document.getElementById('admin-panel').classList.remove('hidden');
+                refreshRooms();
+                listenLibraryAdmin();
+            } else { alert("Hatalı Şifre!"); }
+        }
+
+        // --- KÜTÜPHANE İŞLEMLERİ ---
+        function addToLibrary() {
+            const title = document.getElementById('lib-title').value.trim();
+            const text = document.getElementById('lib-text').value.trim();
+            if(!title || !text) return alert("Başlık ve Metin alanlarını doldurunuz!");
+
+            db.ref('library/' + title).set(text)
+                .then(() => {
+                    alert("✅ Metin kütüphaneye başarıyla eklendi!");
+                    document.getElementById('lib-title').value = "";
+                    document.getElementById('lib-text').value = "";
+                })
+                .catch(err => alert("Hata: " + err));
+        }
+
+        function listenLibraryAdmin() {
+            db.ref('library').on('value', snap => {
+                const area = document.getElementById('lib-admin-list');
+                const data = snap.val();
+                if(!data) { area.innerHTML = "<p style='opacity:0.5; font-size:0.8rem;'>Kütüphane boş.</p>"; return; }
+                area.innerHTML = "";
+                Object.keys(data).forEach(key => {
+                    const div = document.createElement('div');
+                    div.className = 'lib-admin-item';
+                    div.innerHTML = `<span>📄 ${key}</span><button onclick="deleteLibItem('${key}')" style="color:#ff4757; background:none; border:none; cursor:pointer; font-weight:bold;">[Sil]</button>`;
+                    area.appendChild(div);
+                });
+            });
+        }
+
+        function deleteLibItem(key) {
+            if(confirm(`"${key}" metnini silmek istediğinize emin misiniz?`)) {
+                db.ref('library/' + key).remove();
+            }
+        }
+
+        // --- ODA VE TAKİP İŞLEMLERİ ---
+        function refreshRooms() {
+            db.ref('/').once('value', (snap) => {
+                const data = snap.val() || {};
+                const list = document.getElementById('all-rooms-list');
+                const activeCodes = data.rooms ? Object.keys(data.rooms) : [];
+                const archiveCodes = data.archives ? Object.keys(data.archives) : [];
+                const allCodes = [...new Set([...activeCodes, ...archiveCodes])];
+                
+                list.innerHTML = allCodes.length ? "" : "Oda bulunamadı.";
+                allCodes.forEach(code => {
+                    const isLive = activeCodes.includes(code);
+                    const div = document.createElement('div');
+                    div.className = 'room-item';
+                    div.onclick = () => loadRoom(code);
+                    div.innerHTML = `<span>${code}</span><span class="room-badge" style="background:${isLive?'#00ff87':'#9d50bb'}">${isLive?'AKTİF':'ARŞİV'}</span>`;
+                    list.appendChild(div);
+                });
+            });
+        }
+
+        function loadRoom(code) {
+            if(activeRef) activeRef.off();
+            document.getElementById('view-title').innerText = `📡 Oda: ${code}`;
+            const roomRef = db.ref('rooms/' + code);
+            activeRef = roomRef;
+
+            roomRef.on('value', (snap) => {
+                const data = snap.val();
+                const monitor = document.getElementById('monitor-area');
+                if(!data) { monitor.innerHTML = "Oda aktif değil, arşive bakınız."; return; }
+                
+                totalWordsInRoom = data.text ? data.text.split(" ").length : 0;
+                const statusEl = document.getElementById('status-indicator');
+                statusEl.innerText = data.status.toUpperCase();
+                statusEl.style.background = data.status === 'racing' ? '#00ff87' : '#f59e0b';
+
+                monitor.innerHTML = "";
+                Object.values(data.players || {}).sort((a,b) => b.correct - a.correct).forEach(p => {
+                    const prog = totalWordsInRoom > 0 ? ((p.correct + p.wrong) / totalWordsInRoom) * 100 : 0;
+                    const lastErrors = p.wrongWords ? p.wrongWords.slice(-3).join(", ") : "Yok";
+                    
+                    const track = document.createElement('div');
+                    track.className = 'student-track';
+                    track.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-weight:bold;">👤 ${p.name}</span>
+                            <div>
+                                <span class="stats-badge" style="color:#00ff87">D: ${p.correct}</span>
+                                <span class="stats-badge" style="color:#ff4757; margin-left:10px;">Y: ${p.wrong}</span>
+                            </div>
+                        </div>
+                        <div class="progress-container"><div class="progress-bar" style="width:${prog}%"></div></div>
+                        <div class="error-log">⚠️ Son Hatalar: ${lastErrors}</div>
+                    `;
+                    monitor.appendChild(track);
+                });
+            });
+            loadArchives(code);
+        }
+
+        function loadArchives(code) {
+            db.ref('archives/' + code).on('value', (snap) => {
+                const list = document.getElementById('archive-list');
+                const data = snap.val();
+                if(!data) { list.innerHTML = "Geçmiş kayıt yok."; return; }
+                list.innerHTML = "";
+                Object.keys(data).reverse().forEach(id => {
+                    const session = data[id];
+                    const item = document.createElement('div');
+                    item.className = 'archive-item';
+                    let playersMarkup = Object.values(session.results).map(p => {
+                        return `• <b>${p.name}</b>: ${p.correct} Doğru / ${p.wrong} Yanlış`;
+                    }).join("<br>");
+                    
+                    item.innerHTML = `
+                        <div style="color:var(--primary); font-size:0.8rem; margin-bottom:5px;">📅 ${session.date}</div>
+                        <div style="font-size:0.85rem;">${playersMarkup}</div>
+                    `;
+                    list.appendChild(item);
+                });
+            });
+        }
+
+        function clearCurrentRoom() {
+            const code = document.getElementById('view-title').innerText.split(": ")[1];
+            if(confirm(code + " odasını ve arşivlerini silmek istediğinize emin misiniz?")) {
+                db.ref('rooms/' + code).remove();
+                db.ref('archives/' + code).remove();
+                refreshRooms();
+            }
+        }
+
+        function clearEverything() {
+            if(confirm("DİKKAT! Tüm veritabanı sıfırlanacak!")) {
+                if(prompt("Onay için SIL yazın:") === "SIL") {
+                    db.ref('/').remove().then(() => location.reload());
+                }
+            }
+        }
+    </script>
+</body>
+</html>
